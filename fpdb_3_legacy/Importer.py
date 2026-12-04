@@ -1454,7 +1454,7 @@ class Importer:
                             self.pos_in_file[f] = 0
                         if not os.path.isdir(f):
                             log.debug(f"os.path.basename: {os.path.basename(f)}")
-                            log.debug(f"self.caller: {self.caller}")
+                            pass
 
                         with background_work("auto-import-file"):
                             (stored, duplicates, partial, skipped, errors, ttime, detected_sitename) = (
@@ -1522,7 +1522,7 @@ class Importer:
 
                             self.caller.addText(f"\n{event_text}", status)
 
-                            log.debug(f"self.caller2: {self.caller}")
+                            pass
                         self.updatedsize[f] = stat_info.st_size
                         self.updatedtime[f] = time()
                         # A completed file is now fully accounted for; only

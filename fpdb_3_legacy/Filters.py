@@ -423,6 +423,8 @@ class Filters(QWidget):
 
         self.start_date = QDateEdit(QDate(1970, 1, 1))
         self.end_date = QDateEdit(QDate(2100, 1, 1))
+        self.start_date.setDisplayFormat("dd/MM/yyyy")
+        self.end_date.setDisplayFormat("dd/MM/yyyy")
 
         self.cbGroups: dict[str, QCheckBox] = {}
         self.phands: Any = None

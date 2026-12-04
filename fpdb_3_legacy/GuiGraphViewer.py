@@ -105,6 +105,25 @@ class GuiGraphViewer(QSplitter):
         self.exportFile = None
 
         self.db.rollback()
+        self._auto_refresh(self.generateGraph)
+
+    def _auto_refresh(self, callback) -> None:
+        """Patch local : dessine à l'ouverture et redessine quand un filtre change."""
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QAbstractButton, QComboBox, QDateEdit
+
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.setInterval(300)
+        timer.timeout.connect(lambda: callback(None))
+        for w in self.filters.findChildren(QAbstractButton):
+            if w.isCheckable():
+                w.toggled.connect(lambda *_: timer.start())
+        for w in self.filters.findChildren(QDateEdit):
+            w.dateChanged.connect(lambda *_: timer.start())
+        for w in self.filters.findChildren(QComboBox):
+            w.currentIndexChanged.connect(lambda *_: timer.start())
+        QTimer.singleShot(0, lambda: callback(None))
 
     def close_owned_database(self) -> None:
         """Release the connection created for this tab."""
