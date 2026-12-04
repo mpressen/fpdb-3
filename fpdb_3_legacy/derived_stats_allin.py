@@ -653,11 +653,12 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
         returned" line (Winamax) leave it in the top layer.
         """
         layers = cls._pot_layers(hand, contenders, bets)
-        stakes = sorted(bets.values(), reverse=True)
-        unmatched = stakes[0] - stakes[1] if len(stakes) > 1 else Decimal(0)
+        pot, rake = Decimal(hand.totalpot), Decimal(hand.rake)
         raked = [amount for amount, _ in layers]
-        raked[-1] -= unmatched
-        pot, rake = Decimal(hand.totalpot) - unmatched, Decimal(hand.rake)
+        if len(layers[-1][1]) == 1:  # only one contender reaches the top layer: it may hold an unmatched bet
+            first, second = sorted(bets.values(), reverse=True)[:2]
+            raked[-1] -= first - second
+            pot -= first - second
         return [
             (amount - rake * raked_amount / pot if pot else amount, eligible)
             for (amount, eligible), raked_amount in zip(layers, raked, strict=True)
