@@ -29,6 +29,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Final, Protocol
 
+from fpdb_3_legacy.action_events import pot_seed_cents
+
 #: The payload version, which is also the one PreflopAdvisor's hand review
 #: reads (``PAYLOAD_VERSION`` in ``preflop_advisor/hand_review.py``). A
 #: change a reader of version 1 would misread needs a new number.
@@ -388,6 +390,12 @@ def build_hand_review(
     posts = list(hand.actions.get("BLINDSANTES", []) or [])
     small_blind_player, big_blind_player = _blind_posters(posts)
     _check_post_amounts(posts, small_blind, big_blind)
+    if pot_seed_cents(hand):
+        raise HandReviewError(
+            UNSUPPORTED_POSTS,
+            f"The room put {hand.pot.stp} in the pot before anyone acted (a splash);"
+            " PreflopAdvisor's model has the two blinds and antes only",
+        )
     order = _acting_order(hand, dealt, small_blind_player, big_blind_player)
     names = SEAT_NAMES.get(len(order))
     if names is None:

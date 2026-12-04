@@ -40,6 +40,7 @@ from fpdb_3_legacy.hand_review_payload import (
     summary_lines,
 )
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "hands" / "pokerstars"
 
@@ -259,6 +260,20 @@ def refusal(hand: Any, **kwargs: Any) -> str:
 
 def test_a_straddle_is_refused_rather_than_misplaced(legacy_config) -> None:
     assert refusal(parse(legacy_config, "holdem/straddle.txt")) == UNSUPPORTED_POSTS
+
+
+def test_a_splash_is_refused_rather_than_reviewed_as_a_blinds_only_pot(legacy_config) -> None:
+    # A real Winamax Escape hand: the room puts 0.20€ in before the blinds, so
+    # Hero's small blind faces a raise to 0.12€ in a 0.35€ pot, not a 0.15€ one.
+    # PreflopAdvisor counts the blinds and antes only: the hand is refused.
+    hand_file = FIXTURES.parent / "winamax" / "nlhe_escape_splash.txt"
+    hand = Winamax(config=legacy_config, in_path=str(hand_file), autostart=True).getProcessedHands()[0]
+
+    with pytest.raises(HandReviewError) as caught:
+        build_hand_review(hand, hero="Hero")
+
+    assert caught.value.code == UNSUPPORTED_POSTS
+    assert "0.20" in str(caught.value)
 
 
 def test_games_preflop_advisor_has_no_trees_for_are_refused(legacy_config) -> None:

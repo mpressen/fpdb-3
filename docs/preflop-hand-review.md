@@ -149,7 +149,7 @@ sent with invented values (`HandReviewError.code`):
 | `unsupported_game` | Not no-limit hold'em or pot-limit Omaha (PLO, PLO8, PLO5). |
 | `no_hero`, `hero_not_dealt` | The hand names no hero, or the hero was not dealt in. |
 | `hero_cards` | The hero's hole cards are not all known. |
-| `unsupported_posts` | A straddle, a dead small blind posted with the big one, a button blind: PreflopAdvisor's model has the two blinds and antes only. Also a blind posted short of the declared stakes (all in for less) and antes of different sizes, which one number per table cannot describe. |
+| `unsupported_posts` | A straddle, a dead small blind posted with the big one, a button blind: PreflopAdvisor's model has the two blinds and antes only. Also money the room puts in the pot before anyone acts (a Winamax or BetRivers splash), a blind posted short of the declared stakes (all in for less) and antes of different sizes, which one number per table cannot describe. |
 | `ambiguous_position` | Not exactly one small and one big blind, blinds out of order, a button that contradicts them, a listed player who never acts preflop (not dealt in?), or a player sitting out who posts. Heads-up the button is not checked: the seats are named after the blinds, and parsers record the heads-up button inconsistently. |
 | `unsupported_table_size` | Fewer than 2 or more than 9 players dealt in. |
 | `missing_stacks` | A starting stack or the blinds are missing, or an action puts in more than the stack. |
