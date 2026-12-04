@@ -646,11 +646,21 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
     def _net_pot_layers(
         cls, hand: Any, contenders: list[str], bets: dict[str, Decimal]
     ) -> list[tuple[Decimal, list[str]]]:
-        """The pot layers net of the rake, which comes off each in proportion to its size."""
-        pot, rake = Decimal(hand.totalpot), Decimal(hand.rake)
+        """The pot layers net of the rake, which comes off each in proportion to its raked money.
+
+        The part of the biggest bet that no other player matched is not raked:
+        it goes back to its owner. Hand histories without an "Uncalled bet
+        returned" line (Winamax) leave it in the top layer.
+        """
+        layers = cls._pot_layers(hand, contenders, bets)
+        stakes = sorted(bets.values(), reverse=True)
+        unmatched = stakes[0] - stakes[1] if len(stakes) > 1 else Decimal(0)
+        raked = [amount for amount, _ in layers]
+        raked[-1] -= unmatched
+        pot, rake = Decimal(hand.totalpot) - unmatched, Decimal(hand.rake)
         return [
-            (amount - rake * amount / pot if pot else amount, eligible)
-            for amount, eligible in cls._pot_layers(hand, contenders, bets)
+            (amount - rake * raked_amount / pot if pot else amount, eligible)
+            for (amount, eligible), raked_amount in zip(layers, raked, strict=True)
         ]
 
     def awardPots(self, hand: Any) -> None:  # noqa: C901, PLR0912

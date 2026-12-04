@@ -129,13 +129,56 @@ Seat 2: Bob (big blind) showed [Kd Kh] and lost with a pair of Kings
 """
 
 
-def _derive(tmp_path, text: str):
+# Winamax writes no "Uncalled bet returned" line: Villain's unmatched 2.30€
+# stays in the pot as a side pot only he can win. The 0.10€ rake comes off the
+# 1€ main pot alone: Hero collects 0.90€.
+WINAMAX_UNCALLED_BET_LEFT_IN_THE_POT = """Winamax Poker - ESCAPE "Colorado" - HandId: #20000000-1-1700000000 - Holdem no limit (0.01€/0.02€) - 2026/12/01 16:32:04 UTC
+Table: 'Colorado' 6-max (real money) Seat #6 is the button
+Seat 1: Villain (2.80€)
+Seat 2: Hero (0.50€)
+Seat 3: Player3 (1.98€)
+Seat 4: Player4 (2.03€)
+Seat 5: Player5 (2€)
+Seat 6: Player6 (1.19€)
+*** ANTE/BLINDS ***
+Villain posts small blind 0.01€
+Hero posts big blind 0.02€
+Dealt to Hero [Qh Qs]
+*** PRE-FLOP ***
+Player3 folds
+Player4 folds
+Player5 folds
+Player6 folds
+Villain raises 2.78€ to 2.80€ and is all-in
+Hero calls 0.48€ and is all-in
+*** FLOP *** [Kh 6s 4h]
+*** TURN *** [Kh 6s 4h][5c]
+*** RIVER *** [Kh 6s 4h 5c][2d]
+*** SHOW DOWN ***
+Villain shows [7c 7s] (One pair : 7)
+Hero shows [Qh Qs] (One pair : Queens)
+Hero collected 0.90€ from main pot
+Villain collected 2.30€ from side pot 1
+*** SUMMARY ***
+Total pot 3.20€ | Rake 0.10€
+Board: [Kh 6s 4h 5c 2d]
+Seat 1: Villain (small blind) showed [7c 7s] and won 2.30€ with One pair : 7
+Seat 2: Hero (big blind) showed [Qh Qs] and won 0.90€ with One pair : Queens
+
+
+
+"""
+
+
+def _derive(tmp_path, text: str, site: str = "PokerStars"):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
     path = tmp_path / "hand.txt"
     path.write_text(text, encoding="utf-8")
-    parser = PokerStars(config=Config(file="HUD_config.xml"), in_path=str(path), autostart=True)
+    parser_class = {"PokerStars": PokerStars, "Winamax": Winamax}[site]
+    parser = parser_class(config=Config(file="HUD_config.xml"), in_path=str(path), autostart=True)
     hands = parser.getProcessedHands()
     assert len(hands) == 1
     hand = hands[0]
@@ -253,3 +296,20 @@ def test_antes_and_room_money_go_to_the_main_pot() -> None:
 
     ev = {name: row["allInEV"] for name, row in stats.handsplayers.items()}
     assert ev == {"Short": 2500, "Bob": 7800, "Carol": -10000}
+
+
+def test_uncalled_bet_left_in_the_pot_is_not_raked(tmp_path, monkeypatch) -> None:
+    calls = _record_equity_calls(monkeypatch)
+
+    hand = _derive(tmp_path, WINAMAX_UNCALLED_BET_LEFT_IN_THE_POT, site="Winamax")
+
+    assert len(calls) == 1
+    assert calls[0][:3] == ([["7c", "7s"], ["Qh", "Qs"]], [], [])
+    villain_equity, hero_equity = calls[0][3]
+    # The whole rake comes off the 1€ main pot; Villain's 2.30€ goes back to him.
+    assert hand.handsplayers["Hero"]["allInEV"] == int(100 * (hero_equity * Decimal("0.90") - Decimal("0.50")))
+    assert hand.handsplayers["Villain"]["allInEV"] == int(
+        100 * (villain_equity * Decimal("0.90") + Decimal("2.30") - Decimal("2.80"))
+    )
+    # QQ is 81% against 77: +0.22€, where raking the unmatched 2.30€ gave +0.28€.
+    assert hand.handsplayers["Hero"]["allInEV"] == 22
