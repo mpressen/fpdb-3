@@ -102,7 +102,6 @@ class DatabaseAutoNoteHand:
             self.handsplayers[player] = {
                 "position": _normalise_position(_dict_get(row, "position")),
                 "startCash": start_cash,
-                "effStack": _chips_to_units(_dict_get(row, "effStack")),
                 "totalProfit": _chips_to_units(_dict_get(row, "totalProfit")),
                 "showdownWinnings": _chips_to_units(_dict_get(row, "winnings")),
                 "wonAtSD": bool(_dict_get(row, "wonAtSD")) if _dict_get(row, "wonAtSD") is not None else None,
@@ -399,7 +398,7 @@ def _database_player_rows(db, hand_id) -> list[dict]:
     c = db.get_cursor()
     card_columns = ", ".join(f'HP.card{index} AS "card{index}"' for index in range(1, 21))
     c.execute(
-        'SELECT HP.playerId AS "playerId", P.name AS "name", HP.seatNo AS "seatNo", HP.position, HP.startCash AS "startCash", HP.effStack AS "effStack", '
+        'SELECT HP.playerId AS "playerId", P.name AS "name", HP.seatNo AS "seatNo", HP.position, HP.startCash AS "startCash", '
         f'{card_columns}, HP.totalProfit AS "totalProfit", HP.winnings, HP.comment, HP.wonAtSD AS "wonAtSD", HP.sawShowdown AS "sawShowdown", '
         'HP.cnt_f_spr, HP.val_f_spr, HP.cnt_t_spr, HP.val_t_spr, HP.cnt_r_spr, HP.val_r_spr '
         'FROM HandsPlayers HP JOIN Players P ON HP.playerId=P.id '

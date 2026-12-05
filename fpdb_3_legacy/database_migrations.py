@@ -108,6 +108,13 @@ SET_PLAYERS_NAME_COLLATION_MYSQL = (
 )
 SET_PLAYERS_NAME_COLLATION_PGSQL = 'ALTER TABLE Players ALTER COLUMN name TYPE VARCHAR(32) COLLATE "C"'
 
+# HandsPlayers.effStack is gone: nothing read it, and HandsActions keeps the
+# effective stack of every decision. An older database must lose it, because it
+# is NOT NULL without a default and would refuse every new HandsPlayers row.
+# SQLite will not drop an indexed column; the servers drop the index with it.
+DROP_EFFSTACK_INDEX_SQLITE = "DROP INDEX IF EXISTS eff_stack_idx"
+DROP_EFFSTACK_COLUMN = "ALTER TABLE HandsPlayers DROP COLUMN effStack"
+
 # PostgreSQL's collations that compare a name byte for byte. Anything else -- its locale, or
 # MySQL's server default -- folds at least case, or is not known not to.
 PGSQL_BINARY_COLLATIONS = frozenset({"c", "posix", "ucs_basic"})
@@ -139,7 +146,6 @@ RESET_MYSQL_LOCK_TIMEOUT = "SET SESSION lock_wait_timeout = DEFAULT"
 # Keys used to index into player data in storeHandsPlayers.
 HANDS_PLAYERS_KEYS = [
     "startCash",
-    "effStack",
     "startBounty",
     "endBounty",
     "seatNo",
@@ -679,6 +685,7 @@ class DatabaseMigrationsMixin:
         analytics_lifecycle.ensure_analytics_meta(self)
 
         self.ensure_hudcache_columns()
+        self._drop_handsplayers_effstack()
         self.ensure_handsplayers_columns()
         self.ensure_hands_columns()
         self.ensure_tourneysplayers_columns()
@@ -738,6 +745,21 @@ class DatabaseMigrationsMixin:
         definitions["cashOutFee"] = "INT DEFAULT 0"
         definitions["isCashOut"] = "BOOLEAN DEFAULT 0"
         self._ensure_table_columns("HandsPlayers", definitions)
+
+    def _drop_handsplayers_effstack(self) -> None:
+        """Drop the effStack column of a database created by older code."""
+        try:
+            if "effstack" not in {column.lower() for column in self._get_table_columns("HandsPlayers")}:
+                return
+            c = self.get_cursor()
+            if self.backend == self.SQLITE:
+                c.execute(DROP_EFFSTACK_INDEX_SQLITE)
+            c.execute(DROP_EFFSTACK_COLUMN)
+            self.commit()
+            log.info("Dropped HandsPlayers.effStack")
+        except Exception:  # noqa: BLE001 - reported, then retried on the next connection
+            self.rollback()
+            log.warning("Could not drop HandsPlayers.effStack: hands cannot be stored until it is", exc_info=True)
 
     def ensure_hands_columns(self) -> None:
         """Add missing additive Hands columns for databases created by older code."""

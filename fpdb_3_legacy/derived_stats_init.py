@@ -23,7 +23,6 @@ def _initMoneyAndResults(init: dict[str, Any]) -> None:
     """Stacks, money committed, winnings and rake attribution."""
     # Init vars that may not be used, but still need to be inserted.
     # All stud street4 need this when importing holdem
-    init["effStack"] = 0
     init["startBounty"] = None
     init["endBounty"] = None
     init["common"] = 0

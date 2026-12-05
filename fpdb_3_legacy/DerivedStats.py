@@ -160,7 +160,6 @@ class DerivedStats(
         self.calcPostflopRaiseFacing(hand)
         self.calcRaiseMade(hand)
         self.calcBetAmounts(hand)
-        self.calcEffectiveStack(hand)
         self.calcStreetSPR(hand)
         self.calcCheckCallRaise(hand)
         self.calc34BetStreet0(hand)

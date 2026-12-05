@@ -1,4 +1,4 @@
-"""The HandsPlayers row's seats, money, hole cards, positions and effective stacks."""
+"""The HandsPlayers row's seats, money, hole cards and positions."""
 
 # Copyright 2008-2011 Carl Gherardi
 # This program is free software: you can redistribute it and/or modify
@@ -16,16 +16,13 @@
 
 from __future__ import annotations
 
-import contextlib
 from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy import Card
-from fpdb_3_legacy.action_events import cap_limit_cents
 from fpdb_3_legacy.derived_stats_base import (
     ANTE_ALL_IN_POSITION,
     CENTS_MULTIPLIER,
-    MIN_PLAYER_TUPLE_LENGTH,
     DerivedStatsBase,
     _pot_stp,
     _to_decimal,
@@ -362,89 +359,3 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 self.hands["maxPosition"] = pos_val - 1
         except (ValueError, ZeroDivisionError):
             log.exception("setPositions: Error calculating positions")
-
-    def calcEffectiveStack(self, hand: Any) -> None:  # noqa: C901, PLR0912
-        """Calculate effective stack sizes for all players."""
-        if not hasattr(self, "handsplayers"):
-            return
-
-        # Check if there are any actions (excluding BLINDSANTES)
-        has_actions = False
-        for street, actions in hand.actions.items():
-            if street != "BLINDSANTES" and actions:
-                has_actions = True
-                break
-
-        # If no actions, set all effective stacks to 0
-        if not has_actions:
-            for player_name in self.handsplayers:
-                self.handsplayers[player_name]["effStack"] = 0
-            return
-
-        # Build a dictionary of player stacks for easier lookup
-        # Exclude players who are sitting out
-        player_stacks = {}
-        for player in hand.players:
-            player_name = player[1]
-            if player_name in self.handsplayers and player_name not in hand.sitout:
-                # Try to get stack from hand.stacks first, then player data, then handsplayers
-                stack = 0
-
-                # Check hand.stacks attribute first
-                if hasattr(hand, "stacks") and player_name in hand.stacks:
-                    with contextlib.suppress(ValueError, TypeError):
-                        stack = int(CENTS_MULTIPLIER * hand.stacks[player_name])  # Convert to cents
-
-                # Try player tuple data
-                if stack == 0 and len(player) > MIN_PLAYER_TUPLE_LENGTH:
-                    with contextlib.suppress(ValueError, TypeError, IndexError):
-                        stack = int(CENTS_MULTIPLIER * Decimal(str(player[2])))  # Convert to cents
-
-                # Finally try handsplayers
-                if stack == 0:
-                    stack = self.handsplayers[player_name].get("startCash", 0)
-
-                if stack > 0:
-                    player_stacks[player_name] = stack
-                    # Update the player's startCash if it wasn't set
-                    if self.handsplayers[player_name].get("startCash", 0) == 0:
-                        self.handsplayers[player_name]["startCash"] = stack
-
-        # On a cap table nobody can put more than the cap into one hand, so the
-        # effective stack of the hand is min(starting stack, cap) (#734).
-        # ``hand.stacks`` has already been drawn down by the action, so the
-        # starting stack is read from the player tuple; the stored startCash
-        # stays the real one.
-        cap = cap_limit_cents(hand)
-        if cap > 0:
-            for player in hand.players:
-                name = player[1]
-                if name in player_stacks and len(player) > MIN_PLAYER_TUPLE_LENGTH:
-                    with contextlib.suppress(ValueError, TypeError, IndexError):
-                        start = int(CENTS_MULTIPLIER * Decimal(str(player[2])))
-                        if start > 0:
-                            player_stacks[name] = min(start, cap)
-
-        # Calculate effective stack for each player individually
-        # Using formula: min(player_stack, max(opponent_stacks))
-        for player_name in player_stacks:
-            player_stack = player_stacks[player_name]
-
-            # Find the largest opponent stack (excluding sitting out players)
-            opponent_stacks = [stack for name, stack in player_stacks.items() if name != player_name]
-
-            if opponent_stacks:
-                max_opponent_stack = max(opponent_stacks)
-                # Effective stack is the minimum of player's stack and largest opponent's stack
-                effective_stack = min(player_stack, max_opponent_stack)
-            else:
-                # Only one player, effective stack is their own stack
-                effective_stack = player_stack
-
-            self.handsplayers[player_name]["effStack"] = effective_stack
-
-        # Set effective stack to 0 for sitting out players
-        for player in hand.players:
-            player_name = player[1]
-            if player_name in hand.sitout and player_name in self.handsplayers:
-                self.handsplayers[player_name]["effStack"] = 0

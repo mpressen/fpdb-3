@@ -168,7 +168,6 @@ SEMANTIC_FIELDS: dict[str, Field] = {
     "faced_all_in_flop": Field("flg_faced_allin", "faced an all-in on the flop"),
     # ---- context ---------------------------------------------------------
     "position_code": Field("position", "position code: 0=button, 1=cutoff, ... S=small blind, B=big blind", "str"),
-    "effective_stack_cents": Field("effStack", "effective stack in cents at hand start", "int"),
     "contributed_cents": Field("committed", "chips actually committed to the pot, in cents", "int"),
     "winnings_cents": Field("winnings", "chips won, in cents", "int"),
     "profit_cents": Field("totalProfit", "hand profit in cents", "int"),

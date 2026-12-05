@@ -165,8 +165,8 @@ def effective_stack_cents(remaining: dict[str, int], player: str, contenders: Se
     """Effective stack: the smaller of the player's stack and the deepest opponent's.
 
     ``remaining`` is what each player still has behind, in cents, at the moment
-    being measured. The same formula ``calcStreetSPR`` and ``calcEffectiveStack``
-    use, so a per-action effective stack and the per-street SPR cannot disagree.
+    being measured. The same formula ``calcStreetSPR`` uses, so a per-action
+    effective stack and the per-street SPR cannot disagree.
     """
     own = remaining.get(player, 0)
     others = [remaining.get(other, 0) for other in contenders if other != player]
