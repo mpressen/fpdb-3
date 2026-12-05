@@ -387,16 +387,10 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
         for player in hand.players:
             player_name = player[1]
             if player_name in self.handsplayers and player_name not in hand.sitout:
-                # Try to get stack from hand.stacks first, then player data, then handsplayers
+                # The stack the hand started with, from the player tuple, else
+                # handsplayers. Not hand.stacks: the action has drawn it down.
                 stack = 0
-
-                # Check hand.stacks attribute first
-                if hasattr(hand, "stacks") and player_name in hand.stacks:
-                    with contextlib.suppress(ValueError, TypeError):
-                        stack = int(CENTS_MULTIPLIER * hand.stacks[player_name])  # Convert to cents
-
-                # Try player tuple data
-                if stack == 0 and len(player) > MIN_PLAYER_TUPLE_LENGTH:
+                if len(player) > MIN_PLAYER_TUPLE_LENGTH:
                     with contextlib.suppress(ValueError, TypeError, IndexError):
                         stack = int(CENTS_MULTIPLIER * Decimal(str(player[2])))  # Convert to cents
 
@@ -411,19 +405,11 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                         self.handsplayers[player_name]["startCash"] = stack
 
         # On a cap table nobody can put more than the cap into one hand, so the
-        # effective stack of the hand is min(starting stack, cap) (#734).
-        # ``hand.stacks`` has already been drawn down by the action, so the
-        # starting stack is read from the player tuple; the stored startCash
-        # stays the real one.
+        # effective stack of the hand is min(starting stack, cap) (#734); the
+        # stored startCash stays the real one.
         cap = cap_limit_cents(hand)
         if cap > 0:
-            for player in hand.players:
-                name = player[1]
-                if name in player_stacks and len(player) > MIN_PLAYER_TUPLE_LENGTH:
-                    with contextlib.suppress(ValueError, TypeError, IndexError):
-                        start = int(CENTS_MULTIPLIER * Decimal(str(player[2])))
-                        if start > 0:
-                            player_stacks[name] = min(start, cap)
+            player_stacks = {name: min(stack, cap) for name, stack in player_stacks.items()}
 
         # Calculate effective stack for each player individually
         # Using formula: min(player_stack, max(opponent_stacks))
