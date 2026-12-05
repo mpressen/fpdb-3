@@ -7,6 +7,10 @@ are lower by what each player put in, so they are not the ones to measure.
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
@@ -40,22 +44,51 @@ Total pot 0.28€ | No rake
 Seat 1: Player1 (small blind) won 0.28€
 """
 
+# #967: Hero is all in for 5.96€ and gets back the 1.42€ nobody matched. He
+# still played the hand 5€ deep, Player9's stack; Player9 folds, 5€ deep.
+UNMATCHED_BET_RETURNED = (
+    Path(__file__).resolve().parents[1]
+    / "regression-test-files"
+    / "cash"
+    / "Winamax"
+    / "Flop"
+    / "NLHE-FR-EUR-0.02-0.05-201010.Side.pot.Biggest.stack.loses.main.txt"
+)
 
-def test_effective_stack_uses_the_starting_stacks(tmp_path) -> None:
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            OPEN_THEN_FOLD_TO_A_3BET,
+            # Player4's 2.51€ is covered by nobody, so he plays 2€ deep.
+            {"Player1": 160, "Player2": 200, "Hero": 47, "Player4": 200, "Player5": 200, "Player6": 63},
+            id="money-put-in-without-going-all-in",
+        ),
+        pytest.param(
+            UNMATCHED_BET_RETURNED.read_text(encoding="utf-8"),
+            {
+                "Player1": 160,
+                "Player2": 195,
+                "Player3": 451,
+                "Player4": 454,
+                "Player5": 425,
+                "Player6": 200,
+                "Hero": 500,
+                "Player8": 298,
+                "Player9": 500,
+            },
+            id="unmatched-bet-returned-to-an-all-in-player",
+        ),
+    ],
+)
+def test_effective_stack_uses_the_starting_stacks(tmp_path, text: str, expected: dict[str, int]) -> None:
     path = tmp_path / "hand.txt"
-    path.write_text(OPEN_THEN_FOLD_TO_A_3BET, encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
     hands = Winamax(config=Config(file="HUD_config.xml"), in_path=str(path), autostart=True).getProcessedHands()
     assert len(hands) == 1
     stats = DerivedStats()
     stats.getStats(hands[0])
 
-    # min(own starting stack, deepest opponent's): Player4's 2.51€ is covered
-    # by nobody, so he plays 2€ deep.
-    assert {p: row["effStack"] for p, row in stats.handsplayers.items()} == {
-        "Player1": 160,
-        "Player2": 200,
-        "Hero": 47,
-        "Player4": 200,
-        "Player5": 200,
-        "Player6": 63,
-    }
+    # min(own starting stack, deepest opponent's starting stack).
+    assert {p: row["effStack"] for p, row in stats.handsplayers.items()} == expected
