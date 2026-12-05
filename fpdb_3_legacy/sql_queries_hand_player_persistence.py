@@ -10,7 +10,6 @@ def hand_player_persistence_queries() -> dict[str, str]:
             handId,
             playerId,
             startCash,
-            effStack,
             startBounty,
             endBounty,
             seatNo,
@@ -335,7 +334,7 @@ def hand_player_persistence_queries() -> dict[str, str]:
              enum_folded
             )
             values (
-                 %s, %s, %s, %s, %s,
+                 %s, %s, %s, %s,
                  %s, %s, %s, %s, %s,
                  %s, %s, %s, %s, %s,
                  %s, %s, %s, %s, %s,

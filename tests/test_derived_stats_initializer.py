@@ -23,7 +23,7 @@ def test_row_carries_every_stat_category() -> None:
 
     # One representative key per helper: a category dropped from the assembly
     # would otherwise leave a silently missing stat.
-    assert init["effStack"] == 0  # money and results
+    assert init["startBounty"] is None  # money and results
     assert init["startCards"] == 170  # hand outcome
     assert init["street0VPIChance"] is True  # preflop
     assert init["street1_3BChance"] is False  # postflop raise levels

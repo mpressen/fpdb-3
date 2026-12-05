@@ -131,11 +131,6 @@ def index_queries(db_server: str) -> dict[str, str]:
         query["addStartCashIndex"] = """CREATE INDEX cash_idx ON HandsPlayers (startCash)"""
 
     if db_server == "mysql":
-        query["addEffStackIndex"] = """ALTER TABLE HandsPlayers ADD INDEX eff_stack_idx (effStack)"""
-    elif db_server in ("postgresql", "sqlite"):
-        query["addEffStackIndex"] = """CREATE INDEX eff_stack_idx ON HandsPlayers (effStack)"""
-
-    if db_server == "mysql":
         query["addTotalProfitIndex"] = """ALTER TABLE HandsPlayers ADD INDEX profit_idx (totalProfit)"""
     elif db_server in ("postgresql", "sqlite"):
         query["addTotalProfitIndex"] = """CREATE INDEX profit_idx ON HandsPlayers (totalProfit)"""

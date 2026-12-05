@@ -166,7 +166,6 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute(self.sql.query["addPlayerNameIndex"])
         c.execute(self.sql.query["addPlayerHeroesIndex"])
         c.execute(self.sql.query["addStartCashIndex"])
-        c.execute(self.sql.query["addEffStackIndex"])
         c.execute(self.sql.query["addTotalProfitIndex"])
         c.execute(self.sql.query["addWinningsIndex"])
         c.execute(self.sql.query["addFinalPotIndex"])

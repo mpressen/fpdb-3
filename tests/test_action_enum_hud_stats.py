@@ -266,11 +266,11 @@ class TestCacheRebuild:
         )
         conn.execute("INSERT INTO Players (id, name, siteId) VALUES (7, 'Floater', 1)")
         conn.execute(
-            "INSERT INTO HandsPlayers (handId, playerId, startCash, effStack, seatNo, sitout,"
+            "INSERT INTO HandsPlayers (handId, playerId, startCash, seatNo, sitout,"
             " card1, card2, common, committed, winnings, rake, rakeDealt, rakeContributed,"
             " rakeWeighted, position, tourneysPlayersId,"
             " enum_t_float_action, enum_f_cbet_action, enum_p_3bet_action)"
-            " VALUES (1, 7, 100, 100, 3, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, '0', NULL, 'R', 'C', 'F')",
+            " VALUES (1, 7, 100, 3, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, '0', NULL, 'R', 'C', 'F')",
         )
         conn.commit()
 

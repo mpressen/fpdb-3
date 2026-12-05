@@ -120,7 +120,7 @@ class TestCashOutFeesMigration(unittest.TestCase):
 
         # Initialize with minimal required values for all HANDS_PLAYERS_KEYS
         for key in HANDS_PLAYERS_KEYS:
-            if key in ["startCash", "effStack", "winnings", "rake", "cashOutFee"]:
+            if key in ["startCash", "winnings", "rake", "cashOutFee"]:
                 pdata["TestPlayer"][key] = 0
             elif "Discards" in key or "Calls" in key or "Bets" in key or "Raises" in key:
                 pdata["TestPlayer"][key] = 0

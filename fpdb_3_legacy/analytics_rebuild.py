@@ -500,7 +500,7 @@ class AnalyticsRebuilder:
         effective stack after the first bet and moves every rebuilt SPR and
         stack bucket away from the imported one.
         """
-        money = ("startCash", "effStack", "totalProfit", "showdownWinnings")
+        money = ("startCash", "totalProfit", "showdownWinnings")
         return {
             name: {
                 **row,

@@ -1414,7 +1414,7 @@ def sqlite_autonote_db():
         "street2Pot INTEGER, street3Pot INTEGER, street4Pot INTEGER, finalPot INTEGER)",
     )
     conn.execute(
-        "CREATE TABLE HandsPlayers (handId INTEGER, playerId INTEGER, startCash INTEGER, effStack INTEGER, "
+        "CREATE TABLE HandsPlayers (handId INTEGER, playerId INTEGER, startCash INTEGER, "
         "position TEXT, seatNo INTEGER, card1 INTEGER, card2 INTEGER, card3 INTEGER, card4 INTEGER, "
         "card5 INTEGER, card6 INTEGER, card7 INTEGER, card8 INTEGER, card9 INTEGER, card10 INTEGER, "
         "card11 INTEGER, card12 INTEGER, card13 INTEGER, card14 INTEGER, card15 INTEGER, card16 INTEGER, "
@@ -1497,7 +1497,6 @@ def insert_hands_player(conn, hand_id, player_id, seat_no, position, cards):
         hand_id,
         player_id,
         10000,
-        10000,
         position,
         seat_no,
         *encode_cards(*cards),
@@ -1515,7 +1514,7 @@ def insert_hands_player(conn, hand_id, player_id, seat_no, position, cards):
     ]
     placeholders = ", ".join("?" for _value in values)
     conn.execute(
-        "INSERT INTO HandsPlayers (handId, playerId, startCash, effStack, position, seatNo, "
+        "INSERT INTO HandsPlayers (handId, playerId, startCash, position, seatNo, "
         "card1, card2, card3, card4, card5, card6, card7, card8, card9, card10, card11, card12, "
         "card13, card14, card15, card16, card17, card18, card19, card20, totalProfit, winnings, "
         "comment, wonAtSD, sawShowdown, cnt_f_spr, val_f_spr, cnt_t_spr, val_t_spr, cnt_r_spr, val_r_spr) "

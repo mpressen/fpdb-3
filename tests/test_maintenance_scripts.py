@@ -107,7 +107,6 @@ def add_player_in_hand(db: Any, hand_id: int, seat: int, cards: list[int], *, sa
         handId=hand_id,
         playerId=player_id,
         startCash=10000,
-        effStack=10000,
         seatNo=seat,
         sitout=0,
         card1=padded[0],

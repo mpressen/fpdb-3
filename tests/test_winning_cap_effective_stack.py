@@ -2,9 +2,9 @@
 
 On a cap table what a player may put into one hand is capped -- 30 big blinds
 in the samples seen -- so a player sitting with 100 big blinds on a 30-big-
-blind cap table plays at most 30. Stack-based figures (the stored effective
-stack, the per-action effective stack / SPR, and everything reading them:
-stack-depth filters, push/fold classifications) must use min(stack, cap).
+blind cap table plays at most 30. Stack-based figures (the per-action
+effective stack / SPR, and everything reading them: stack-depth filters,
+push/fold classifications) must use min(stack, cap).
 The stored starting stack stays the real one.
 """
 
@@ -128,9 +128,6 @@ def test_other_sites_cap_tables_keep_their_existing_behaviour(config: Config) ->
     assert hand.gametype["bb"] == "0.50"
     # The $10 Cap of this table (20bb) is not WPN's 30bb ($15): no cap is applied.
     assert cap_limit_cents(hand) == 0
-    # Player3's $35.30 is measured against the deepest opponent ($28.60),
-    # not against a 30bb cap ($15).
-    assert stats.handsplayers["Player3"]["effStack"] == 2860
     assert stats.handsplayers["Player3"]["startCash"] == 3530
 
 
@@ -145,20 +142,7 @@ def test_cap_remaining_is_the_cap_not_yet_reached() -> None:
     assert cap_remaining(remaining, {"a": 1000, "b": 3000}, 3000) == {"a": 2000, "b": 0}
 
 
-# -- the stored effective stack ----------------------------------------------
-
-
-def test_effective_stack_is_min_stack_cap_on_the_cap_fixture(config: Config) -> None:
-    _, stats = _stats(config, PLO8_CAP)
-
-    # min(stack, $30 cap): Hero 41.20 -> 30, bob 25.00 stays 25, carol 52.75 ->
-    # 30, dave 38.40 -> 30; then min(own, deepest opponent).
-    assert {p: row["effStack"] for p, row in stats.handsplayers.items()} == {
-        "Hero": PLO8_CAP_CENTS,
-        "bob": 2500,
-        "carol": PLO8_CAP_CENTS,
-        "dave": PLO8_CAP_CENTS,
-    }
+# -- the stored starting stack ----------------------------------------------
 
 
 def test_the_stored_starting_stack_stays_the_real_one(config: Config) -> None:
@@ -172,17 +156,9 @@ def test_the_stored_starting_stack_stays_the_real_one(config: Config) -> None:
     }
 
 
-def test_miramar_corpus_hand_uses_the_capped_effective_stack(config: Config) -> None:
+def test_miramar_corpus_hand_keeps_the_real_starting_stacks(config: Config) -> None:
     _, stats = _stats(config, MIRAMAR_CAP)
 
-    # Every seated player is capped at $0.60; the sitting-out BrokenRec keeps 0.
-    assert {p: row["effStack"] for p, row in stats.handsplayers.items()} == {
-        "BrokenRec": 0,
-        "Papabear2016": MIRAMAR_CAP_CENTS,
-        "ccZORBAcc": MIRAMAR_CAP_CENTS,
-        "Itspinkynigga": MIRAMAR_CAP_CENTS,
-        "IrishPimp2233": MIRAMAR_CAP_CENTS,
-    }
     assert {p: row["startCash"] for p, row in stats.handsplayers.items()} == {
         "BrokenRec": 0,
         "Papabear2016": 90,
@@ -198,7 +174,7 @@ def test_regular_tables_keep_the_full_stack(config: Config) -> None:
     assert hand.gametype["buyinType"] == "regular"
     assert cap_limit_cents(hand) == 0
     # 30bb at $0.05 would be 150 cents; the deepest stacks here far exceed it.
-    assert max(row["effStack"] for row in stats.handsplayers.values()) > 150
+    assert max(ev["effectiveStack"] for ev in stats.handsactions.values()) > 150
 
 
 # -- the per-action effective stack and SPR ----------------------------------

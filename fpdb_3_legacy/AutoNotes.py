@@ -728,10 +728,9 @@ def _final_pot_bb(hand) -> Decimal | None:
 
 def _player_start_stack(hand, player: str, context: PreflopContext) -> Decimal | None:
     stats = context.handsplayers.get(player, {})
-    for value in (stats.get("startCash"), stats.get("effStack")):
-        decimal_value = _to_decimal(value)
-        if decimal_value and decimal_value > 0:
-            return decimal_value
+    decimal_value = _to_decimal(stats.get("startCash"))
+    if decimal_value and decimal_value > 0:
+        return decimal_value
 
     for row in getattr(hand, "players", []) or []:
         if len(row) >= 3 and row[1] == player:

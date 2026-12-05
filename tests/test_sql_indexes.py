@@ -8,7 +8,7 @@ def test_index_queries_are_installed_exactly() -> None:
     for backend in ("mysql", "postgresql", "sqlite"):
         expected = index_queries(backend)
         assert expected.items() <= Sql(db_server=backend).query.items()
-        assert len(expected) == 56  # 39 core + 13 analytics (#304) + 4 hand states (#302)
+        assert len(expected) == 55  # 38 core + 13 analytics (#304) + 4 hand states (#302)
 
 
 def test_index_queries_keep_backend_specific_syntax() -> None:
